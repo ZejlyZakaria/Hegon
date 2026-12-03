@@ -5,6 +5,14 @@ import { fetchAnimeThemes } from "../anime-themes-provider";
 const track = { id: 1, slug: "OP1", type: "OP", song: { title: "Opening", artists: [{ name: "Artist" }] }, animethemeentries: [{ videos: [{ audio: { link: "https://a.animethemes.moe/song.ogg" }, link: "https://v.animethemes.moe/song.webm" }] }] };
 const anime = (name: string, year = 2013, synonyms: string[] = [], format = "TV") => ({ name, year, media_format: format, animesynonyms: synonyms.map(text => ({ text })), animethemes: [track] });
 const payload = (...entries: ReturnType<typeof anime>[]) => ({ search: { anime: entries } });
+const graphAnime = (name = "Air", year = 2005) => ({
+  id: 1, title: { romaji: name, english: name, native: null }, year, format: "TV", synonyms: [],
+  animethemes: [{ id: 1, slug: "OP1", type: "OP", song: {
+    title: { romaji: "Opening", native: null },
+    performances: [{ alias: null as string | null, artist: { name: { main: "Artist" } } }],
+  }, animethemeentries: [{ videos: { nodes: [{ link: "https://v.animethemes.moe/song.webm", audio: { link: "https://a.animethemes.moe/song.ogg" } }] } }] }],
+});
+const graphPayload = (entries = [graphAnime()], hasMorePages = false) => ({data: {animePagination: {data: entries, paginatorInfo: {hasMorePages}}}});
 afterEach(() => vi.unstubAllGlobals());
 
 describe("AnimeThemes identity and franchise", () => {
@@ -16,6 +24,7 @@ describe("AnimeThemes identity and franchise", () => {
     expect(matchAnimeThemes(payload(anime("Heion Sedai no Idaten-tachi")), "Idaten Jump")).toEqual([]);
     expect(matchAnimeThemes(payload(anime("Fairy Tail")), "Air")).toEqual([]);
     expect(matchAnimeThemes(payload(anime("Air")), "Air")).toHaveLength(1);
+    expect(matchAnimeThemes(payload(anime("Air",2005), anime("Air Gear",2006)), "Air",2005).map(g=>g.name)).toEqual(["Air"]);
   });
   it("distinguishes a legitimate empty result from malformed provider data", () => {
     expect(matchAnimeThemes({ search: { anime: [] } }, "Unknown")).toEqual([]);
@@ -30,11 +39,55 @@ describe("AnimeThemes identity and franchise", () => {
 
 describe("Optional provider boundary", () => {
   it("returns validated tracks without waiting for artwork", async () => {
-    const fetch = vi.fn().mockResolvedValue(Response.json(payload(anime("Air"))));vi.stubGlobal("fetch", fetch);
+    const fetch = vi.fn().mockImplementation(async()=>Response.json(graphPayload()));vi.stubGlobal("fetch", fetch);
     expect((await fetchAnimeThemes("Air", 2005))[0].tracks[0]).toMatchObject({ label: "OP1", cover: null });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch.mock.calls[0][0].hostname).toBe("api.animethemes.moe");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[0][0]).toBe("https://graphql.animethemes.moe/");
     expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    expect(fetch.mock.calls[0][1].method).toBe("POST");
+    expect(fetch.mock.calls[0][1].headers["User-Agent"]).toContain("HEGON");
+    expect(JSON.parse(fetch.mock.calls[0][1].body).variables.search).toBe("Air");
+    expect(JSON.parse(fetch.mock.calls[1][1].body).variables.name).toBe("air%");
+    expect(fetch.mock.calls[0][1].signal).toBe(fetch.mock.calls[1][1].signal);
+  });
+  it("rejects GraphQL errors even when HTTP succeeds with partial data", async () => {
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValue(Response.json({...graphPayload(),errors:[{message:"Unavailable"}]})));
+    await expect(fetchAnimeThemes("Air",2005)).rejects.toThrow();
+  });
+  it("returns empty for no verified identity without fetching another franchise", async () => {
+    const fetch=vi.fn().mockResolvedValue(Response.json(graphPayload([graphAnime("Fairy Tail")])));vi.stubGlobal("fetch",fetch);
+    await expect(fetchAnimeThemes("Air",null)).resolves.toEqual([]);expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  it("follows root pages instead of silently truncating the search", async () => {
+    const fetch=vi.fn().mockResolvedValueOnce(Response.json(graphPayload([],true)))
+      .mockResolvedValueOnce(Response.json(graphPayload()))
+      .mockResolvedValueOnce(Response.json(graphPayload()));vi.stubGlobal("fetch",fetch);
+    expect(await fetchAnimeThemes("Air",2005)).toHaveLength(1);
+    expect(JSON.parse(fetch.mock.calls[1][1].body).variables.page).toBe(2);
+  });
+  it("rejects an incomplete nested catalogue instead of caching the first hundred themes", async () => {
+    const entry=graphAnime();entry.animethemes=Array.from({length:100},()=>entry.animethemes[0]);
+    const fetch=vi.fn().mockResolvedValueOnce(Response.json(graphPayload())).mockResolvedValueOnce(Response.json(graphPayload([entry])));vi.stubGlobal("fetch",fetch);
+    await expect(fetchAnimeThemes("Air",2005)).rejects.toThrow("Incomplete theme catalogue");
+  });
+  it("uses English title identity and performer aliases while preserving the UI contract", async () => {
+    const entry=graphAnime("Shingeki no Kyojin",2013);entry.title.english="Attack on Titan";
+    entry.animethemes[0].song.performances[0].alias="Alias";
+    const fetch=vi.fn().mockImplementation(async()=>Response.json(graphPayload([entry])));vi.stubGlobal("fetch",fetch);
+    expect(await fetchAnimeThemes("Attack on Titan",2013)).toMatchObject([{name:"Shingeki no Kyojin",tracks:[{artist:"Alias",audioUrl:"https://a.animethemes.moe/song.ogg",videoUrl:"https://v.animethemes.moe/song.webm"}]}]);
+  });
+  it.each([{errors:[{message:"unavailable"}]},{data:null},{data:{animePagination:{data:[]}}}])("rejects malformed or unavailable GraphQL envelopes", async body=>{
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValue(Response.json(body)));
+    await expect(fetchAnimeThemes("Air",2005)).rejects.toThrow();
+  });
+  it("rejects endless pagination within its bounded request budget",async()=>{
+    const fetch=vi.fn().mockImplementation(async()=>Response.json(graphPayload([],true)));vi.stubGlobal("fetch",fetch);
+    await expect(fetchAnimeThemes("Air",null)).rejects.toThrow("bounded pagination");
+    expect(fetch).toHaveBeenCalledTimes(5);
+  });
+  it("does not return an empty success if the family lookup fails",async()=>{
+    const fetch=vi.fn().mockResolvedValueOnce(Response.json(graphPayload())).mockResolvedValueOnce(new Response(null,{status:503}));vi.stubGlobal("fetch",fetch);
+    await expect(fetchAnimeThemes("Air",2005)).rejects.toThrow();
   });
   it.each([503, 404, 429])("does not convert HTTP %s into a cached empty catalogue or retry it", async status => {
     const fetch = vi.fn().mockResolvedValue(new Response(null, { status }));vi.stubGlobal("fetch", fetch);

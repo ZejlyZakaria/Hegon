@@ -3,7 +3,7 @@ import { fetchAnimeThemes } from "./anime-themes-provider";
 
 // Only successful, validated results (including a real empty catalogue) are cached.
 // Next retains successful cached data during revalidation; a rejected cold read stays an error.
-const cachedThemes = unstable_cache(fetchAnimeThemes, ["watching-anime-themes-v1"], { revalidate: 86400 });
+const cachedThemes = unstable_cache(fetchAnimeThemes, ["watching-anime-themes-graphql-v2"], { revalidate: 86400 });
 const failures = new Map<string, number>();
 const pending = new Map<string, ReturnType<typeof cachedThemes>>();
 

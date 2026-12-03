@@ -34,13 +34,13 @@ function franchiseBase(name: string): string {
   return (cut > 0 ? n.slice(0, cut) : n).trim();
 }
 
-export function matchAnimeThemes(payload: unknown, title: string, year?: number | null): AnimeThemeGroup[] {
+export function animeThemesFranchise(payload: unknown, title: string, year?: number | null) {
   const data = payload as { search?: { anime?: unknown } };
   if (!data || !Array.isArray(data.search?.anime)) throw new Error("Malformed AnimeThemes response");
   const animeList: any[] = data.search.anime;
   if (animeList.some(a => !a || typeof a.name !== "string" || typeof a.media_format !== "string" || (a.animethemes != null && !Array.isArray(a.animethemes)) || (a.animesynonyms != null && !Array.isArray(a.animesynonyms)))) throw new Error("Malformed AnimeThemes entries");
   const tv = animeList.filter((a) => a.media_format === "TV");
-  if (tv.length === 0) return [];
+  if (tv.length === 0) return null;
 
   // IDENTITY CHECK. AnimeThemes' fuzzy search returns *an* anime even for a title it doesn't have —
   // so "Idaten Jump" (absent from its library) came back as the look-alike "Heion Sedai no
@@ -49,7 +49,7 @@ export function matchAnimeThemes(payload: unknown, title: string, year?: number 
   // still matches "Attack on Titan". No verified match → show nothing, not the wrong show.
   const key = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
   const wanted = key(title);
-  if (!wanted) return [];
+  if (!wanted) return null;
   const matchesTitle = (a: any) =>
     [a.name, ...(a.animesynonyms ?? []).map((s: any) => s.text)]
       .filter(Boolean)
@@ -63,7 +63,7 @@ export function matchAnimeThemes(payload: unknown, title: string, year?: number 
       );
 
   const verified = tv.filter(matchesTitle);
-  if (verified.length === 0) return [];
+  if (verified.length === 0) return null;
 
   // Anchor = the VERIFIED entry closest to the media's year (the season being viewed).
   const anchor =
@@ -74,12 +74,21 @@ export function matchAnimeThemes(payload: unknown, title: string, year?: number 
             Math.abs((b.year ?? 9999) - year),
         )[0]
       : verified[0];
-  const base = franchiseBase(anchor.name);
-  const floor = anchor.year ?? 0; // the adaptation you're viewing — exclude older remakes
+  return { base: franchiseBase(anchor.name), floor: anchor.year ?? 0 };
+}
+
+export function matchAnimeThemes(payload: unknown, title: string, year?: number | null): AnimeThemeGroup[] {
+  const family = animeThemesFranchise(payload, title, year);
+  if (!family) return [];
+  const { base, floor } = family;
+  const tv = (payload as { search: { anime: any[] } }).search.anime.filter(a => a.media_format === "TV");
 
   const groups = tv
     .filter(
-      (a) => (normName(a.name) === base || normName(a.name).startsWith(`${base} `) || normName(a.name).startsWith(`${base}:`)) && (a.year ?? 9999) >= floor,
+      (a) => (normName(a.name) === base ||
+        (base.length >= 5 ? normName(a.name).startsWith(`${base} `) || normName(a.name).startsWith(`${base}:`)
+          : /^(?:\s+(?:season|part|\d)|:)/.test(normName(a.name).slice(base.length)) && normName(a.name).startsWith(base))) &&
+        (a.year ?? 9999) >= floor,
     )
     .map((anime) => ({
       name: anime.name as string,
