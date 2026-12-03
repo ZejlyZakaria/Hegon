@@ -6,5 +6,5 @@ export function railGeometry(offsets: number[], cardWidth: number, viewport: num
   const max = Math.max(0, last + cardWidth - usable);
   const targets = offsets.filter(n=>n<max-0.5);
   if (!targets.length || Math.abs(targets[targets.length-1]-max)>0.5) targets.push(max);
-  return { targets, page: Math.max(1, Math.floor((usable + pitch - cardWidth) / Math.max(1, pitch))) };
+  return { targets, page: Math.max(1, Math.floor((usable + pitch - cardWidth + 0.6) / Math.max(1, pitch))) };
 }

@@ -808,16 +808,24 @@
   .watching-detail-rail { transition: none; }
 }
 
-/* Best Episodes: keep a partial trailing card (and its caption) clipped to the
+/* Best Episodes: keep partial edge cards (and their captions) clipped to the
    content edge. Fully visible cards, including the real final card, still zoom out. */
+.watching-detail-rail--episodes[data-hover-clipped-start],
 .watching-detail-rail--episodes[data-hover-clipped-end] {
   clip-path: inset(0 var(--rail-hover-room));
   transition: none;
 }
 @media (hover: hover) {
+  .watching-detail-rail--episodes[data-hover-clipped-start][data-hover-edge="both"] {
+    clip-path: inset(0 0 0 var(--rail-hover-room));
+  }
   .watching-detail-rail--episodes[data-hover-clipped-end][data-hover-edge="both"] {
     clip-path: inset(0 var(--rail-hover-room) 0 0);
   }
+}
+
+.watching-detail-rail--episodes[data-hover-clipped-start][data-hover-clipped-end] {
+  clip-path: inset(0 var(--rail-hover-room));
 }
 
 

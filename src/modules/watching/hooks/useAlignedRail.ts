@@ -16,8 +16,11 @@ export function useAlignedRail<T extends HTMLElement = HTMLDivElement>(count: nu
     const measure = () => {
       const cards = Array.from(el.children) as HTMLElement[];
       if (!cards.length) return;
-      const origin = cards[0].offsetLeft;
-      geometry.current = railGeometry(cards.map(c => c.offsetLeft - origin), cards[0].offsetWidth, el.clientWidth, parseFloat(getComputedStyle(el).paddingLeft) || 0);
+      // Preserve fractional CSS pixels: offsetLeft/offsetWidth round independently,
+      // which can turn five fitting cards into a computed page of four.
+      const bounds = cards.map(c => c.getBoundingClientRect());
+      const origin = bounds[0].left;
+      geometry.current = railGeometry(bounds.map(b => b.left - origin), bounds[0].width, el.clientWidth, parseFloat(getComputedStyle(el).paddingLeft) || 0);
       pending.current = null;
       const nearest = geometry.current.targets.reduce((best, n) => Math.abs(n-el.scrollLeft) < Math.abs(best-el.scrollLeft) ? n : best, 0);
       el.scrollTo({left: nearest, behavior: "instant"});
