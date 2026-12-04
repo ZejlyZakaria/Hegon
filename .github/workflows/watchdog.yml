@@ -31,7 +31,7 @@ name: Watchdog
 
 on:
   schedule:
-    - cron: "20 */6 * * *"
+    - cron: "37 */6 * * *"
   workflow_dispatch:
 
 jobs:
