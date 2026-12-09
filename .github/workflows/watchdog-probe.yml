@@ -1,0 +1,14 @@
+name: Watchdog dispatch probe
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm GitHub received the dispatch
+        run: echo "Watchdog dispatch probe OK"
