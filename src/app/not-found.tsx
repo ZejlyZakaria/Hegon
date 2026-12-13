@@ -1,19 +1,19 @@
 import Link from "next/link";
-import Image from "next/image";
+import { BrandSymbol } from "@/shared/components/brand/BrandSymbol";
 import { ArrowLeft } from "lucide-react";
 
 // Global 404 — also rendered (server-side) for demo visitors hitting a module
 // that isn't exposed, so there's no flash of restricted content.
 export default function NotFound() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#09090b] px-6 text-center">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#0E0E11] px-6 text-center">
       {/* ambient glow — same palette as the auth screen */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background: `
-            radial-gradient(circle at 50% 28%, rgba(139,92,246,0.16), transparent 45%),
-            radial-gradient(circle at 75% 70%, rgba(20,184,166,0.08), transparent 50%)
+            radial-gradient(circle at 50% 28%, rgba(82,100,232,0.16), transparent 45%),
+            radial-gradient(circle at 75% 70%, rgba(255,121,95,0.08), transparent 50%)
           `,
         }}
       />
@@ -22,15 +22,9 @@ export default function NotFound() {
         <div className="relative mb-8">
           <div
             className="absolute inset-0 rounded-2xl blur-2xl opacity-40"
-            style={{ background: "radial-gradient(circle, rgba(139,92,246,0.55), transparent 70%)" }}
+            style={{ background: "radial-gradient(circle, rgba(82,100,232,0.55), transparent 70%)" }}
           />
-          <Image
-            src="/logo/Hegon_white_logo.png"
-            width={44}
-            height={44}
-            alt="HEGON"
-            className="relative drop-shadow-[0_0_24px_rgba(139,92,246,0.45)]"
-          />
+          <BrandSymbol size={44} priority className="relative" />
         </div>
 
         {/* oversized faint marker */}
@@ -49,8 +43,8 @@ export default function NotFound() {
           href="/"
           className="mt-8 inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-opacity duration-150 hover:opacity-90"
           style={{
-            background: "linear-gradient(135deg, #7c3aed, #4f46e5)",
-            boxShadow: "0 4px 24px rgba(124,58,237,0.25)",
+            background: "var(--color-brand-indigo)",
+            boxShadow: "0 4px 24px rgba(82,100,232,0.20)",
           }}
         >
           <ArrowLeft size={15} />

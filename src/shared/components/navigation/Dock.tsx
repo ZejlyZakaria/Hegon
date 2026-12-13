@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { BrandSymbol } from "@/shared/components/brand/BrandSymbol";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -182,8 +182,8 @@ export default function Dock({ hiddenModules: initialHidden }: { hiddenModules: 
     >
       <nav className="glass flex max-h-[calc(100dvh-20px)] flex-col items-center gap-2.5 overflow-y-auto rounded-[26px] px-2.5 py-3.5 custom-scrollbar-hide">
         {/* logo */}
-        <Link href="/dashboard" className="relative h-7 w-7 shrink-0 opacity-90 transition-opacity hover:opacity-100">
-          <Image src="/logo/Hegon_white_logo.png" alt="HEGON" fill sizes="28px" priority className="object-contain" />
+        <Link href="/dashboard" aria-label="HEGON home" className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-indigo">
+          <BrandSymbol size={32} alt="" priority />
         </Link>
 
         <>

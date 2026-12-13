@@ -14,8 +14,16 @@ const inter = Inter({
 
 
 export const metadata: Metadata = {
-  title: "Hegon",
-  description: "Your personal second brain.",
+  title: "HEGON",
+  applicationName: "HEGON",
+  description: "One life. One system. Intelligence meets humanity.",
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/logo/hegon-symbol.svg", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: { url: "/apple-icon.png", type: "image/png", sizes: "180x180" },
+  },
   formatDetection: {
     telephone: false,
     date: false,

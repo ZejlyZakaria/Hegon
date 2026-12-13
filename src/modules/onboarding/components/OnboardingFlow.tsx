@@ -3,6 +3,7 @@
 
 import { useState, useRef, useCallback } from "react";
 import Image from "next/image";
+import { BrandSymbol } from "@/shared/components/brand/BrandSymbol";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -269,13 +270,7 @@ function WelcomeStep({ userName }: { userName: string }) {
       >
         <div className="relative">
           <div className="absolute inset-0 bg-white/5 rounded-3xl blur-2xl scale-150" />
-          <Image
-            src="/logo/Hegon_white_logo.png"
-            alt="HEGON"
-            width={72}
-            height={72}
-            className="relative drop-shadow-2xl"
-          />
+          <BrandSymbol size={72} priority className="relative" />
         </div>
       </motion.div>
 
@@ -1245,13 +1240,8 @@ export default function OnboardingFlow({
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="shrink-0 h-14 flex items-center justify-between px-6 border-b border-zinc-800/40">
         <div className="flex items-center gap-2.5">
-          <Image
-            src="/logo/Hegon_white_logo.png"
-            alt="HEGON"
-            width={28}
-            height={28}
-          />
-          <span className="font-black text-white text-sm tracking-tight">
+          <BrandSymbol size={28} alt="" />
+          <span className="font-black text-brand-white text-sm tracking-tight">
             HEGON
           </span>
         </div>
