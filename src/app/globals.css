@@ -21,6 +21,12 @@
    ════════════════════════════════════════════════════════════════════════ */
 
 @theme inline {
+  /* HEGON Life Grid — brand only; module palettes remain independent. */
+  --color-brand-indigo: #5264E8;
+  --color-brand-coral: #FF795F;
+  --color-brand-graphite: #0E0E11;
+  --color-brand-white: #F4F4F5;
+
   --radius-pill: calc(infinity * 1px);
   /* ── HEGON surfaces ─────────────────────────────────────────────────── */
   --color-surface-0: var(--color-surface-0);

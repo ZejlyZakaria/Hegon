@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Image from "next/image";
+import { BrandSymbol } from "@/shared/components/brand/BrandSymbol";
 import { createClient } from "@/infrastructure/supabase/client";
 import * as OrgService from "@/modules/orgs/service";
 import type { OrgInvitation } from "@/modules/orgs/types";
@@ -80,7 +80,7 @@ export default function InvitePage() {
       style={{ backgroundColor: "var(--color-surface-0, #09090b)" }}>
 
       <div className="mb-8">
-        <Image src="/logo/Hegon_white_logo.png" alt="HEGON" width={44} height={44} />
+        <BrandSymbol size={44} priority />
       </div>
 
       <div className="w-full max-w-md rounded-2xl border p-8 space-y-6"

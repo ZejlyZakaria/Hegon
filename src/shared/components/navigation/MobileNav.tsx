@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { BrandSymbol } from "@/shared/components/brand/BrandSymbol";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, LayoutDashboard } from "lucide-react";
@@ -56,16 +56,14 @@ export function MobileNav() {
               {/* ambient glow */}
               <div
                 className="pointer-events-none absolute inset-x-0 top-0 h-40"
-                style={{ background: "radial-gradient(ellipse 120% 60% at 50% 0%, rgba(139,92,246,0.18), transparent 70%)" }}
+                style={{ background: "radial-gradient(ellipse 120% 60% at 50% 0%, rgba(82,100,232,0.18), transparent 70%)" }}
               />
 
               {/* header */}
               <div className="relative flex h-14 shrink-0 items-center justify-between px-4">
                 <div className="flex items-center gap-2">
-                  <div className="relative h-7 w-7 overflow-hidden rounded-lg">
-                    <Image src="/logo/Hegon_black_logo2.png" alt="HEGON" fill sizes="28px" className="object-contain" />
-                  </div>
-                  <span className="text-sm font-bold tracking-tight text-white">HEGON</span>
+                  <BrandSymbol size={28} alt="" />
+                  <span className="text-sm font-bold tracking-tight text-brand-white">HEGON</span>
                 </div>
                 <button
                   type="button"

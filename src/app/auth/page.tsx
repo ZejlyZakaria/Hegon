@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
+import { BrandSymbol } from "@/shared/components/brand/BrandSymbol";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Eye,
@@ -179,10 +179,10 @@ function LeftPanel() {
       className="hidden lg:flex flex-col justify-between h-full px-12 py-14 relative overflow-hidden"
       style={{
         background: `
-          radial-gradient(circle at 20% 30%, rgba(139,92,246,0.22), transparent 40%),
-          radial-gradient(circle at 80% 20%, rgba(99,102,241,0.18), transparent 40%),
-          radial-gradient(circle at 60% 80%, rgba(20,184,166,0.12), transparent 50%),
-          #09090b
+          radial-gradient(circle at 20% 30%, rgba(82,100,232,0.22), transparent 40%),
+          radial-gradient(circle at 80% 20%, rgba(82,100,232,0.18), transparent 40%),
+          radial-gradient(circle at 60% 80%, rgba(255,121,95,0.12), transparent 50%),
+          #0E0E11
         `,
       }}
     >
@@ -199,21 +199,14 @@ function LeftPanel() {
               className="absolute inset-0 rounded-2xl blur-2xl opacity-40"
               style={{
                 background:
-                  "radial-gradient(circle, rgba(139,92,246,0.6), transparent 70%)",
+                  "radial-gradient(circle, rgba(82,100,232,0.6), transparent 70%)",
               }}
             />
-            <Image
-              src="/logo/Hegon_white_logo.png"
-              width={64}
-              height={64}
-              alt="HEGON"
-              className="relative drop-shadow-[0_0_30px_rgba(139,92,246,0.5)]"
-            />
+            <BrandSymbol size={64} priority className="relative" />
           </div>
           <div>
             <h1
-              className="text-3xl font-bold tracking-tight"
-              style={{ color: S.primary }}
+              className="text-3xl font-bold tracking-tight text-brand-white"
             >
               HEGON
             </h1>
@@ -221,7 +214,7 @@ function LeftPanel() {
               className="text-[11px] mt-1.5 uppercase tracking-[0.22em]"
               style={{ color: S.tertiary }}
             >
-              Your Second Brain. Built Different.
+              One life. One system.
             </p>
           </div>
         </motion.div>
@@ -417,7 +410,7 @@ function AuthPageInner() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090b] lg:grid lg:grid-cols-2">
+    <div className="min-h-screen bg-[#0E0E11] lg:grid lg:grid-cols-2">
       <LeftPanel />
 
       {/* ── Right — form ── */}
@@ -429,6 +422,11 @@ function AuthPageInner() {
           transition={{ duration: 0.25, ease: [0, 0, 0.2, 1] }}
           className="w-full max-w-md mx-auto"
         >
+          <div className="mb-6 flex items-center gap-3 lg:hidden">
+            <BrandSymbol size={32} alt="" priority />
+            <p className="text-sm text-brand-white">One life. One system.</p>
+          </div>
+
           {/* Heading */}
           <div className="mb-8">
             <p
@@ -443,11 +441,11 @@ function AuthPageInner() {
             >
               {mode === "login" ? (
                 <>
-                  Sign in to <span style={{ color: "#8b5cf6" }}>HEGON</span>
+                  Sign in to <span style={{ color: "var(--color-brand-white)" }}>HEGON</span>
                 </>
               ) : (
                 <>
-                  Join <span style={{ color: "#8b5cf6" }}>HEGON</span>
+                  Join <span style={{ color: "var(--color-brand-white)" }}>HEGON</span>
                 </>
               )}
             </h1>
@@ -567,8 +565,8 @@ function AuthPageInner() {
               disabled={loading || googleLoading || !email || !password}
               className="w-full h-11 mt-1 rounded-md text-sm font-semibold text-white transition-opacity duration-150 disabled:opacity-40"
               style={{
-                background: "linear-gradient(135deg, #7c3aed, #4f46e5)",
-                boxShadow: "0 4px 24px rgba(124,58,237,0.25)",
+                background: "var(--color-brand-indigo)",
+                boxShadow: "0 4px 24px rgba(82,100,232,0.20)",
               }}
             >
               {loading && <Loader2 size={14} className="animate-spin mr-2" />}
@@ -587,7 +585,7 @@ function AuthPageInner() {
             </div>
             <div className="relative flex justify-center">
               <span
-                className="bg-[#09090b] px-3 text-[10px] uppercase tracking-[0.15em]"
+                className="bg-[#0E0E11] px-3 text-[10px] uppercase tracking-[0.15em]"
                 style={{ color: S.tertiary }}
               >
                 Or continue with
@@ -630,7 +628,7 @@ function AuthPageInner() {
 
 export default function AuthPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#09090b]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#0E0E11]" />}>
       <AuthPageInner />
     </Suspense>
   );
