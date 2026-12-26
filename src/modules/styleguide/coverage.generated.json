@@ -147,6 +147,25 @@
         }
       }
     },
+    "finance": {
+      "files": 10,
+      "uses": [
+        "button",
+        "dialog",
+        "input",
+        "label",
+        "panel"
+      ],
+      "smells": {
+        "arbitrary-type": 1
+      },
+      "worst": {
+        "arbitrary-type": {
+          "file": "src/modules/finance/components/FinanceOverview.tsx",
+          "n": 1
+        }
+      }
+    },
     "goals": {
       "files": 35,
       "uses": [
@@ -382,6 +401,7 @@
     ],
     "button": [
       "books",
+      "finance",
       "goals",
       "habits",
       "journal",
@@ -403,6 +423,7 @@
     ],
     "dialog": [
       "books",
+      "finance",
       "goals",
       "habits",
       "journal",
@@ -435,13 +456,16 @@
     ],
     "input": [
       "books",
+      "finance",
       "goals",
       "habits",
       "journal",
       "sports",
       "tasks"
     ],
-    "label": [],
+    "label": [
+      "finance"
+    ],
     "motion": [
       "books",
       "dashboard-os",
@@ -450,6 +474,7 @@
       "journal"
     ],
     "panel": [
+      "finance",
       "watching"
     ],
     "popover": [

@@ -10,8 +10,11 @@ import {
   Plane,
   Briefcase,
   Code2,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
+
+import { FINANCE_MODULE } from "@/shared/constants/modules";
 
 // ─── Module registry ────────────────────────────────────────────────────────
 // Single source of truth for the home-screen apps. Tile gradients go vivid →
@@ -38,6 +41,7 @@ export const OS_APPS: Record<string, OsApp> = {
   habits: { key: "habits", label: "Habits", href: "/life/habits", icon: Repeat2, from: "#8b5cf6", to: "#2e1065" },
   journal: { key: "journal", label: "Journal", href: "/life/journal", icon: NotebookPen, from: "#f97316", to: "#431407" },
   books: { key: "books", label: "Books", href: "/life/books", icon: Library, from: "#0ea5e9", to: "#082f49" },
+  finance: { key: FINANCE_MODULE.key, label: FINANCE_MODULE.label, href: FINANCE_MODULE.route, icon: Wallet, from: "#777f8d", to: "#313742" },
   sport: { key: "sport", label: "Sport", href: "/perso/sports/football", icon: Trophy, from: "#B6FF2E", to: "#1a2e05" },
   watching: { key: "watching", label: "Watching", href: "/perso/watching/movies", icon: Tv, from: "#2dd4bf", to: "#0c3d4a" },
   tasks: { key: "tasks", label: "Tasks", href: "/pro/tasks", icon: CheckSquare, from: "#a1a1aa", to: "#3f3f46" },
@@ -49,7 +53,7 @@ export const OS_APPS: Record<string, OsApp> = {
 // Grid order — Life · Perso · Pro (mirrors the dock grouping). Default layout;
 // becomes user-reorderable later.
 export const GRID_APP_KEYS: string[] = [
-  "goals", "habits", "journal", "books",
+  "goals", "habits", "journal", "books", FINANCE_MODULE.key,
   "sport", "watching", "travel",
   "tasks", "jobhunt", "tech",
 ];
@@ -57,7 +61,7 @@ export const GRID_APP_KEYS: string[] = [
 // Dock = the persistent "favorites" rail (live modules only). Home first.
 export const DOCK_APP_KEYS: string[] = [
   "dashboard",
-  "goals", "habits", "journal", "books",
+  "goals", "habits", "journal", "books", FINANCE_MODULE.key,
   "sport", "watching",
   "tasks",
 ];

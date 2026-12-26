@@ -13,6 +13,7 @@ import { useOrgStore } from "@/shared/stores/useOrgStore";
 import { useWatchingUIStore } from "@/modules/watching/hooks/useWatchingUIStore";
 import { useIsDemo } from "@/modules/settings/hooks/useSettings";
 import { MobileNav } from "@/shared/components/navigation/MobileNav";
+import { FINANCE_MODULE } from "@/shared/constants/modules";
 
 // ─── breadcrumb ───────────────────────────────────────────────────────────────
 
@@ -23,6 +24,7 @@ const SECTION_BREADCRUMBS: Array<[string, string[]]> = [
   ["/life/habits",            ["Life", "Habits"]],
   ["/life/journal",           ["Life", "Journal"]],
   ["/life/books",             ["Life", "Books"]],
+  [FINANCE_MODULE.route,      [FINANCE_MODULE.group, FINANCE_MODULE.label]],
   ["/perso/sports/football",  ["Sport", "Football"]],
   ["/perso/sports/tennis",    ["Sport", "Tennis"]],
   ["/perso/sports/f1",        ["Sport", "F1"]],

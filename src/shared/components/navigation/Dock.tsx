@@ -16,11 +16,13 @@ import {
   Briefcase,
   Code2,
   Repeat2,
+  Wallet,
 } from "lucide-react";
 import { useInitOrg } from "@/shared/hooks/useInitOrg";
 import { useUserSettings } from "@/modules/settings/hooks/useSettings";
 import { TileFace } from "@/modules/dashboard-os/components/AppTile";
 import { OS_APPS } from "@/modules/dashboard-os/config";
+import { FINANCE_MODULE } from "@/shared/constants/modules";
 
 // ─── nav config ───────────────────────────────────────────────────────────────
 
@@ -40,6 +42,7 @@ export const NAV_GROUPS: NavItem[][] = [
     { key: "habits",  label: "Habits",  href: "/life/habits",  icon: <Repeat2 size={18} />,   accent: "#8b5cf6" },
     { key: "journal", label: "Journal", href: "/life/journal", icon: <NotebookPen size={18} />,  accent: "#f97316" },
     { key: "books",   label: "Books",   href: "/life/books",   icon: <Library size={18} />,   accent: "#0ea5e9" },
+    { key: FINANCE_MODULE.key, label: FINANCE_MODULE.label, href: FINANCE_MODULE.route, icon: <Wallet size={18} />, accent: FINANCE_MODULE.accent },
   ],
   [
     { key: "sport",    label: "Sport",    href: "/perso/sports/football", activePrefix: "/perso/sports",   icon: <Trophy size={18} />,   accent: "#B6FF2E" },
@@ -60,6 +63,7 @@ const SECTION_COLORS: Record<string, { from: string; glow: string }> = {
   "/life/habits":    { from: "rgba(139,92,246,0.08)",   glow: "#8b5cf6" },
   "/life/journal":   { from: "rgba(249,115,22,0.08)",   glow: "#f97316" },
   "/life/books":     { from: "rgba(14,165,233,0.08)",   glow: "#0ea5e9" },
+  [FINANCE_MODULE.route]: { from: "rgba(197,203,214,0.06)", glow: FINANCE_MODULE.accent },
   "/perso/sports":   { from: "rgba(182,255,46,0.08)",   glow: "#B6FF2E" },
   "/perso/watching": { from: "rgba(45,212,191,0.06)",   glow: "#2dd4bf" },
   "/perso/travel":   { from: "rgba(14,165,233,0.08)",   glow: "#0ea5e9" },
@@ -153,7 +157,8 @@ function DockItem({
 
   return (
     <Tooltip label={tooltipLabel}>
-      <Link href={href} className="block focus:outline-none">
+      <Link href={href} aria-label={label} aria-current={active ? "page" : undefined}
+        className="block rounded-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-indigo">
         {face}
       </Link>
     </Tooltip>

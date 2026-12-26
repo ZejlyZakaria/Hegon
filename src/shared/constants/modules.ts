@@ -29,11 +29,20 @@ export const DASHBOARD_MODULE: ModuleMeta = {
   accent: "#60a5fa",
 };
 
+export const FINANCE_MODULE: ModuleMeta = {
+  key: "finance",
+  label: "Finance",
+  group: "Life",
+  route: "/life/finance",
+  accent: "#c5cbd6",
+};
+
 export const MODULES: ModuleMeta[] = [
   { key: "goals",    label: "Goals",    group: "Life",  route: "/life/goals",            accent: "#22c55e" },
   { key: "habits",   label: "Habits",   group: "Life",  route: "/life/habits",           accent: "#8b5cf6" },
   { key: "journal",  label: "Journal",  group: "Life",  route: "/life/journal",          accent: "#f97316" },
   { key: "books",    label: "Books",    group: "Life",  route: "/life/books",            accent: "#0ea5e9" },
+  FINANCE_MODULE,
   { key: "sport",    label: "Sport",    group: "Perso", route: "/perso/sports/football", activePrefix: "/perso/sports",   accent: "#10b981" },
   { key: "watching", label: "Watching", group: "Perso", route: "/perso/watching/movies", activePrefix: "/perso/watching", accent: "#8b5cf6" },
   { key: "travel",   label: "Travel",   group: "Perso", route: "/perso/travel",          accent: "#0ea5e9", comingSoon: true },

@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { GRID_APP_KEYS } from "./config";
 import {
   WeatherWidget, EventsWidget, NowWatchingWidget, TodayWidget,
   HabitsWidget, BooksWidget, JournalWidget,
@@ -69,7 +70,5 @@ export const DEFAULT_LAYOUT: LayoutItem[] = [
   w("events", "M"),
   w("today", "M"),
   // app launchers — Life · Perso · Pro
-  a("goals"), a("habits"), a("journal"), a("books"),
-  a("sport"), a("watching"), a("travel"),
-  a("tasks"), a("jobhunt"), a("tech"),
+  ...GRID_APP_KEYS.map(a),
 ];
