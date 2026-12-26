@@ -241,12 +241,191 @@ export function AddTransactionDialog({ scope, accounts }: { scope: FinanceScope;
   );
 }
 
-export function TransactionHistory({ scope, accounts, compact = false }: {
-  scope: FinanceScope; accounts: FinanceAccount[]; compact?: boolean;
+
+type ChangeMode = "cancel" | "correct";
+type OperationChange = { mode: ChangeMode; operationId: string; key: string; input?: EntryInput };
+
+function useChangeOperation(scope: FinanceScope) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ mode, operationId, key, input }: OperationChange) => {
+      const { data, error } = mode === "cancel"
+        ? await createClient().rpc("finance_cancel_operation", {
+          p_org_id: scope.orgId, p_operation_id: operationId, p_operation_key: key,
+        })
+        : await createClient().rpc("finance_correct_operation", {
+          p_org_id: scope.orgId, p_operation_id: operationId, p_operation_key: key,
+          p_kind: input!.kind, p_account_id: input!.accountId,
+          p_destination_account_id: input!.destinationId, p_amount_minor: input!.amountMinor,
+          p_effective_on: input!.date, p_memo: input!.memo,
+        });
+      if (error) throw error;
+      const shape = mode === "cancel"
+        ? z.object({ reversal_operation_id: z.uuid(), reverses_operation_id: z.uuid() })
+        : z.object({ operation_id: z.uuid(), reversal_operation_id: z.uuid(), corrects_operation_id: z.uuid() });
+      if (!shape.safeParse(data).success) throw new Error("The operation response could not be confirmed.");
+    },
+    retry: false,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.accounts(scope), exact: true }),
+        queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.history(scope), exact: true }),
+      ]);
+    },
+  });
+}
+
+function amountAsEuros(minor: string) {
+  const value = BigInt(minor);
+  const abs = value < BigInt(0) ? -value : value;
+  return (abs / BigInt(100)).toString() + "." + (abs % BigInt(100)).toString().padStart(2, "0");
+}
+
+function OperationActions({ scope, accounts, row, transferDestination }: {
+  scope: FinanceScope; accounts: FinanceAccount[]; row: HistoryRow; transferDestination?: string;
+}) {
+  const id = useId();
+  const [mode, setMode] = useState<ChangeMode | null>(null);
+  const [error, setError] = useState<string>();
+  const [draft, setDraft] = useState<Draft>({
+    kind: row.kind as EntryKind, accountId: row.account_id,
+    destinationId: transferDestination ?? "", amount: amountAsEuros(row.amount_minor),
+    date: row.effective_on, memo: row.memo,
+  });
+  const pending = useRef(false);
+  const attempts = useRef(new Map<string, string>());
+  const mutation = useChangeOperation(scope);
+  const activeAccounts = accounts.filter((account) => !account.archived_at);
+  const optionsClass = "h-9 w-full rounded-control border border-border-default bg-surface-2 px-3 text-sm text-text-primary";
+
+  function open(next: ChangeMode) {
+    setDraft({
+      kind: row.kind as EntryKind, accountId: row.account_id,
+      destinationId: transferDestination ?? "", amount: amountAsEuros(row.amount_minor),
+      date: row.effective_on, memo: row.memo,
+    });
+    setError(undefined);
+    setMode(next);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current || !row.operation_id || !mode) return;
+    let input: EntryInput | undefined;
+    try {
+      if (mode === "correct") input = validateEntry(draft, activeAccounts);
+    } catch (reason) {
+      setError((reason as Error).message);
+      return;
+    }
+    const fingerprint = JSON.stringify({ mode, operationId: row.operation_id, input });
+    const key = attempts.current.get(fingerprint) ?? crypto.randomUUID();
+    attempts.current.set(fingerprint, key);
+    pending.current = true;
+    setError(undefined);
+    try {
+      await mutation.mutateAsync({ mode, operationId: row.operation_id, key, input });
+      attempts.current.delete(fingerprint);
+      setMode(null);
+      toast.success(mode === "cancel" ? "Transaction cancelled" : "Transaction corrected");
+    } catch (reason) {
+      const code = reason && typeof reason === "object" && "code" in reason ? reason.code : null;
+      setError(code === "55000"
+        ? "This transaction is already reversed or an account is archived. Refresh the history."
+        : errorMessage(reason));
+    } finally {
+      pending.current = false;
+    }
+  }
+
+  return (
+    <>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button type="button" variant="subtle" size="xs" onClick={() => open("correct")}>Correct</Button>
+        <Button type="button" variant="subtle" size="xs" onClick={() => open("cancel")}>Cancel</Button>
+      </div>
+      <Dialog open={mode !== null} onOpenChange={(next) => { if (!next && !pending.current) setMode(null); }}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" showCloseButton={!mutation.isPending}>
+          <DialogHeader className="text-left">
+            <DialogTitle>{mode === "cancel" ? "Cancel transaction?" : "Correct transaction"}</DialogTitle>
+            <DialogDescription>
+              {mode === "cancel"
+                ? "This creates a reversing entry. The original transaction stays in your history."
+                : "The original entry remains in your history. A reversal and replacement will be recorded together."}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submit} aria-busy={mutation.isPending} aria-describedby={error ? id + "-error" : undefined} className="space-y-4">
+            {mode === "correct" && (
+              <fieldset disabled={mutation.isPending} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor={id + "-kind"}>Type</Label>
+                  <select id={id + "-kind"} className={optionsClass} value={draft.kind}
+                    onChange={(e) => setDraft((d) => ({ ...d, kind: e.target.value as EntryKind, destinationId: "" }))}>
+                    <option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={id + "-account"}>{draft.kind === "transfer" ? "From account" : "Account"}</Label>
+                  <select id={id + "-account"} required className={optionsClass} value={draft.accountId}
+                    onChange={(e) => setDraft((d) => ({ ...d, accountId: e.target.value, destinationId: "" }))}>
+                    <option value="">Select account</option>
+                    {activeAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                  </select>
+                </div>
+                {draft.kind === "transfer" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor={id + "-destination"}>To account</Label>
+                    <select id={id + "-destination"} required className={optionsClass} value={draft.destinationId}
+                      onChange={(e) => setDraft((d) => ({ ...d, destinationId: e.target.value }))}>
+                      <option value="">Select destination</option>
+                      {activeAccounts.filter((a) => a.id !== draft.accountId).map((a) =>
+                        <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+                  </div>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={id + "-amount"}>Amount (EUR)</Label>
+                    <Input id={id + "-amount"} required inputMode="decimal" value={draft.amount}
+                      onChange={(e) => setDraft((d) => ({ ...d, amount: e.target.value }))} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor={id + "-date"}>Date</Label>
+                    <Input id={id + "-date"} type="date" required max={todayParis()} value={draft.date}
+                      onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))} />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={id + "-memo"}>Note (optional)</Label>
+                  <Input id={id + "-memo"} maxLength={500} value={draft.memo}
+                    onChange={(e) => setDraft((d) => ({ ...d, memo: e.target.value }))} />
+                </div>
+              </fieldset>
+            )}
+            {error && <p role="alert" id={id + "-error"} className="text-sm text-text-primary">{error}</p>}
+            <DialogFooter>
+              <Button type="button" disabled={mutation.isPending} onClick={() => setMode(null)}>Keep transaction</Button>
+              <Button type="submit" variant="contrast" disabled={mutation.isPending}>
+                {mutation.isPending ? "Saving…" : mode === "cancel" ? "Confirm cancellation" : "Save correction"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+export function TransactionHistory({ scope, accounts, compact = false, canEdit = false }: {
+  scope: FinanceScope; accounts: FinanceAccount[]; compact?: boolean; canEdit?: boolean;
 }) {
   const query = useTransactionHistory(scope);
   const rows = query.data?.pages.flat() ?? [];
   const visible = compact ? rows.slice(0, 6) : rows;
+  const reversedOperations = new Set(rows.map((row) => row.reverses_operation_id).filter((id): id is string => Boolean(id)));
+  const seenOperations = new Set<string>();
+  const transferSources = new Map(rows.filter((row) => row.kind === "transfer" && BigInt(row.amount_minor) < BigInt(0) && row.operation_id).map((row) => [row.operation_id!, row.account_id]));
+  const transferDestinations = new Map(rows.filter((row) => row.kind === "transfer" && BigInt(row.amount_minor) > BigInt(0) && row.operation_id).map((row) => [row.operation_id!, row.account_id]));
   const accountsById = new Map(accounts.map((account) => [account.id, account.name]));
   const icons = { opening: Plus, income: ArrowDownLeft, expense: ArrowUpRight, transfer: ArrowLeftRight, reversal: RotateCcw };
   const title = compact ? "Recent Activity" : "Transactions";
@@ -266,6 +445,18 @@ export function TransactionHistory({ scope, accounts, compact = false }: {
           {visible.map((row) => {
             const Icon = icons[row.kind];
             const isPositive = BigInt(row.amount_minor) > BigInt(0);
+            const isOriginal = row.kind === "income" || row.kind === "expense" || row.kind === "transfer";
+            const isFirstLeg = !row.operation_id || !seenOperations.has(row.operation_id);
+            if (row.operation_id) seenOperations.add(row.operation_id);
+            const originId = row.kind === "transfer" ? transferSources.get(row.operation_id!) : row.account_id;
+            const destinationId = row.kind === "transfer" ? transferDestinations.get(row.operation_id!) : undefined;
+            const origin = accounts.find((a) => a.id === originId);
+            const destination = destinationId ? accounts.find((a) => a.id === destinationId) : undefined;
+            const canChange = canEdit && !compact && isOriginal && isFirstLeg && row.operation_id
+              && !reversedOperations.has(row.operation_id) && origin && !origin.archived_at
+              && (row.kind !== "transfer" || (destination && !destination.archived_at));
+            const sourceRow = row.kind === "transfer" && originId !== row.account_id
+              ? rows.find((entry) => entry.operation_id === row.operation_id && entry.account_id === originId) ?? row : row;
             return (
               <li key={row.id} className="flex items-center gap-3 py-3">
                 <span className="grid size-9 shrink-0 place-items-center rounded-control bg-surface-2 text-text-secondary">
@@ -280,6 +471,7 @@ export function TransactionHistory({ scope, accounts, compact = false }: {
                 <span className={"shrink-0 text-sm font-medium tabular-nums " + (isPositive ? "text-emerald-300" : "text-text-primary")}>
                   {formatBalance(BigInt(row.amount_minor))}
                 </span>
+                {canChange && <OperationActions scope={scope} accounts={accounts} row={sourceRow} transferDestination={destinationId} />}
               </li>
             );
           })}
