@@ -5,7 +5,7 @@ CREATE TEMP TABLE ledger_legacy_before AS SELECT to_jsonb(t) AS row FROM public.
 \echo Ledger counters before migration
 \i supabase/checks/schema-drift.sql
 SET ROLE postgres;
-\ir ../migrations/20261226144536_finance_transaction_ledger.sql
+\ir ../migrations/20261226154614_finance_transaction_ledger.sql
 RESET ROLE;
 \echo Ledger counters after migration
 \i supabase/checks/schema-drift.sql
