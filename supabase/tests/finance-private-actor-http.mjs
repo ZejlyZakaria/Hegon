@@ -8,7 +8,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 // Disposable PostgreSQL + real PostgREST only; no Supabase remote credentials are read.
 // Run from the repository root: node supabase/tests/finance-private-actor-http.mjs <postgrest binary>
-const executable = (name) => process.platform === 'win32' ? name + '.exe' : name;
+// PG_BIN overrides the native PostgreSQL 17 installation; no global PATH change.
+const pgBin = process.env.PG_BIN ?? (process.platform === 'win32' ? join(process.env.ProgramFiles, 'PostgreSQL', '17', 'bin') : '');
+const executable = (name) => join(pgBin, process.platform === 'win32' ? name + '.exe' : name);
 if (!process.argv[2]) throw new Error('Provide the path to a PostgREST binary');
 const pgDir = mkdtempSync(join(tmpdir(), 'finance-http-'));
 process.env.PGCONNECT_TIMEOUT = '2';
@@ -56,7 +58,7 @@ let pg;
 let api;
 let apiLog = '';
 try {
-  execFileSync(executable('initdb'), ['-D', pgDir, '-U', 'finance_admin', '-A', 'trust', '--no-locale', '-E', 'UTF8'], { stdio: 'ignore' });
+  execFileSync(executable('initdb'), ['-D', pgDir, '-U', 'finance_admin', '-A', 'trust', '--no-locale', '-E', 'UTF8'], { stdio: ['ignore', 'ignore', 'inherit'] });
   pg = spawn(executable('postgres'), ['-D', pgDir, '-p', '56443', '-h', '127.0.0.1'], { windowsHide: true, stdio: 'ignore' });
   let ready = false;
   for (let i = 0; i < 80; i++) {
@@ -64,7 +66,9 @@ try {
     catch { await sleep(100); }
   }
   assert(ready, 'PostgreSQL unavailable');
-  console.log(execFileSync(executable('psql'), [...db, '-Atc', 'show server_version'], { encoding: 'utf8' }).trim());
+  const serverVersionNum = Number(execFileSync(executable('psql'), [...db, '-Atc', 'show server_version_num'], { encoding: 'utf8' }).trim());
+  assert.equal(Math.floor(serverVersionNum / 10000), 17, `Finance tests require PostgreSQL 17; server_version_num=${serverVersionNum}`);
+  console.log('PostgreSQL ' + execFileSync(executable('psql'), [...db, '-Atc', 'show server_version'], { encoding: 'utf8' }).trim());
   const fixture = execFileSync(executable('psql'), [...db, '-f', 'supabase/tests/finance-private-actor.sql'], { encoding: 'utf8' });
   assert.match(fixture, /Finance hosted private identity regression passed/);
   console.log('PASS managed-role migration, RLS, unchanged data/contracts/memberships and private helper ACLs'); const counters = (marker) => Object.fromEntries(fixture.replaceAll('\r','').split(marker)[1]
