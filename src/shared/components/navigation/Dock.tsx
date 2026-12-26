@@ -6,7 +6,6 @@ import { BrandSymbol } from "@/shared/components/brand/BrandSymbol";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Trophy,
   Tv,
   Library,
   NotebookPen,
@@ -45,7 +44,8 @@ export const NAV_GROUPS: NavItem[][] = [
     { key: FINANCE_MODULE.key, label: FINANCE_MODULE.label, href: FINANCE_MODULE.route, icon: <Wallet size={18} />, accent: FINANCE_MODULE.accent },
   ],
   [
-    { key: "sport",    label: "Sport",    href: "/perso/sports/football", activePrefix: "/perso/sports",   icon: <Trophy size={18} />,   accent: "#B6FF2E" },
+    // Sports temporarily hidden from the dock. Keep its routes and data intact.
+    // { key: "sport",    label: "Sport",    href: "/perso/sports/football", activePrefix: "/perso/sports",   icon: <Trophy size={18} />,   accent: "#B6FF2E" },
     { key: "watching", label: "Watching", href: "/perso/watching/movies", activePrefix: "/perso/watching", icon: <Tv size={18} />,       accent: "var(--color-accent-watching-vivid)" },
     { key: "travel",   label: "Travel",   href: "/perso/travel",          icon: <Plane size={18} />,      accent: "#0ea5e9", comingSoon: true },
   ],
