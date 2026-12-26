@@ -256,7 +256,7 @@ export function TransactionHistory({ scope, accounts, compact = false }: {
       {query.isPending && <div role="status" className="py-10 text-center text-sm text-text-secondary">Loading transactions…</div>}
       {query.isError && (
         <div className="flex items-center justify-between gap-3 py-4">
-          <p role="alert" className="text-sm text-text-secondary">Couldn't load transactions.</p>
+          <p role="alert" className="text-sm text-text-secondary">Couldn’t load transactions.</p>
           <Button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>Retry</Button>
         </div>
       )}
