@@ -34,7 +34,7 @@ export const FINANCE_MODULE: ModuleMeta = {
   label: "Finance",
   group: "Life",
   route: "/life/finance",
-  accent: "#c5cbd6",
+  accent: "#C7F464",
 };
 
 export const MODULES: ModuleMeta[] = [
