@@ -147,7 +147,7 @@ function ScopedOverview({ scope, seed, canCreate }: { scope: FinanceScope; seed?
           <TransactionHistory scope={scope} accounts={accounts} compact />
         </>
       )}
-      {accounts && tab === "transactions" && <TransactionHistory scope={scope} accounts={accounts} />}
+      {accounts && tab === "transactions" && <TransactionHistory scope={scope} accounts={accounts} canEdit={canCreate} />}
       {accounts && tab === "accounts" && <AccountsList accounts={accounts} />}
     </FinanceFrame>
   );
