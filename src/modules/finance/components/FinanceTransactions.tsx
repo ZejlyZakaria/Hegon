@@ -173,7 +173,7 @@ export function AddTransactionDialog({ scope, accounts }: { scope: FinanceScope;
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!pending.current) setOpen(next); }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="accent" className="text-[#17220A]" style={{ "--btn-accent": "var(--color-accent-finance)" } as CSSProperties} disabled={activeAccounts.length === 0}>
+        <Button type="button" variant="accent" className="text-[#17220A]" style={{ "--btn-accent": "var(--color-accent-finance)", backgroundColor: "var(--color-accent-finance)" } as CSSProperties} disabled={activeAccounts.length === 0}>
           <Plus className="size-4" aria-hidden="true" />New Transaction
         </Button>
       </DialogTrigger>
