@@ -1,27 +1,42 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Banknote, Landmark, Wallet } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Panel } from "@/shared/components/ui/panel";
+import { TabNav } from "@/shared/components/ui/tab-nav";
 import { useMounted } from "@/shared/hooks/useMounted";
 import { useOrgStore } from "@/shared/stores/useOrgStore";
 import { useFinanceAccounts } from "../hooks/useFinanceAccounts";
 import { formatBalance } from "../lib/account-values";
 import type { FinanceAccount, FinanceScope } from "../types";
 import { AddAccountDialog } from "./AddAccountDialog";
+import { AddTransactionDialog, TransactionHistory } from "./FinanceTransactions";
 
-function FinanceFrame({ action, children }: { action?: ReactNode; children: ReactNode }) {
+type FinanceTab = "overview" | "transactions" | "accounts";
+const tabs = [
+  { key: "overview", label: "Overview" },
+  { key: "transactions", label: "Transactions" },
+  { key: "accounts", label: "Accounts" },
+] as const;
+
+function FinanceFrame({ tab, onTabChange, action, children }: {
+  tab: FinanceTab; onTabChange?: (tab: FinanceTab) => void; action?: ReactNode; children: ReactNode;
+}) {
   return (
-    <div className="space-y-6 px-4 pb-10 pt-6 sm:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-text-primary">Finance</h1>
-          <p className="mt-1.5 text-sm text-text-secondary">An overview of your bank and cash balances.</p>
+    <div className="flex min-h-full flex-col">
+      <div className="flex items-center gap-3 border-b border-border-subtle px-4 sm:px-6">
+        <div className="min-w-0 flex-1">
+          <TabNav
+            accent="var(--color-text-primary)"
+            activeColor="var(--color-text-primary)"
+            activeKey={tab}
+            items={tabs.map((item) => ({ ...item, onClick: () => onTabChange?.(item.key) }))}
+          />
         </div>
-        {action}
-      </header>
-      {children}
+        {action && <div className="shrink-0 pb-1">{action}</div>}
+      </div>
+      <div className="space-y-5 px-4 py-4 sm:px-6 sm:py-6">{children}</div>
     </div>
   );
 }
@@ -29,13 +44,11 @@ function FinanceFrame({ action, children }: { action?: ReactNode; children: Reac
 function BalanceSummary({ total, count }: { total?: bigint; count?: number }) {
   return (
     <dl className="min-w-0 self-start rounded-card border border-border-subtle bg-surface-1 p-5 sm:p-6">
-      <div>
-        <dt className="text-sm font-medium text-text-secondary">Total Balance</dt>
-        <dd className="mt-4 break-words text-[clamp(1.75rem,3vw,3rem)] font-semibold leading-tight tracking-tight tabular-nums text-text-primary">
-          {total === undefined ? <span className="block h-12 w-36 rounded-control bg-surface-3 motion-safe:animate-pulse" /> : formatBalance(total)}
-        </dd>
-        <p className="mt-2 text-xs text-text-tertiary">Combined account balances · EUR</p>
-      </div>
+      <dt className="text-sm font-medium text-text-secondary">Total Balance</dt>
+      <dd className="mt-4 break-words text-[clamp(1.75rem,3vw,3rem)] font-semibold leading-tight tracking-tight tabular-nums text-text-primary">
+        {total === undefined ? <span className="block h-12 w-36 rounded-control bg-surface-3 motion-safe:animate-pulse" /> : formatBalance(total)}
+      </dd>
+      <p className="mt-2 text-xs text-text-tertiary">Combined account balances · EUR</p>
       <div className="mt-6 flex items-center justify-between gap-4 border-t border-border-subtle pt-4">
         <dt className="text-sm text-text-secondary">Accounts tracked</dt>
         <dd className="text-sm font-medium tabular-nums text-text-primary">
@@ -60,7 +73,7 @@ function AccountsLoading() {
 }
 
 export function FinanceLoading() {
-  return <FinanceFrame><AccountsLoading /></FinanceFrame>;
+  return <FinanceFrame tab="overview"><AccountsLoading /></FinanceFrame>;
 }
 
 function AccountsList({ accounts }: { accounts: FinanceAccount[] }) {
@@ -102,10 +115,18 @@ function AccountsList({ accounts }: { accounts: FinanceAccount[] }) {
 }
 
 function ScopedOverview({ scope, seed, canCreate }: { scope: FinanceScope; seed?: FinanceAccount[]; canCreate: boolean }) {
+  const [tab, setTab] = useState<FinanceTab>("overview");
   const query = useFinanceAccounts(scope, seed);
   const accounts = query.data;
+
+  const action = canCreate && accounts
+    ? tab === "accounts"
+      ? <AddAccountDialog scope={scope} />
+      : <AddTransactionDialog scope={scope} accounts={accounts} />
+    : undefined;
+
   return (
-    <FinanceFrame action={canCreate && <AddAccountDialog scope={scope} />}>
+    <FinanceFrame tab={tab} onTabChange={setTab} action={action}>
       {query.isPending && <AccountsLoading />}
       {query.isError && (
         <Panel title={accounts ? "Balances couldn’t refresh" : "Accounts couldn’t load"}>
@@ -117,12 +138,17 @@ function ScopedOverview({ scope, seed, canCreate }: { scope: FinanceScope; seed?
           </div>
         </Panel>
       )}
-      {accounts && (
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <BalanceSummary count={accounts.length} total={accounts.reduce((sum, account) => sum + BigInt(account.balance_minor), BigInt(0))} />
-          <AccountsList accounts={accounts} />
-        </div>
+      {accounts && tab === "overview" && (
+        <>
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <BalanceSummary count={accounts.length} total={accounts.reduce((sum, account) => sum + BigInt(account.balance_minor), BigInt(0))} />
+            <AccountsList accounts={accounts} />
+          </div>
+          <TransactionHistory scope={scope} accounts={accounts} compact />
+        </>
       )}
+      {accounts && tab === "transactions" && <TransactionHistory scope={scope} accounts={accounts} />}
+      {accounts && tab === "accounts" && <AccountsList accounts={accounts} />}
     </FinanceFrame>
   );
 }
@@ -133,7 +159,7 @@ export function FinanceOverview({ userId, orgIds, canCreate, seed }: {
   const activeOrg = useOrgStore((state) => state.orgId);
   const mounted = useMounted();
   if (orgIds.length === 0) {
-    return <FinanceFrame><Panel title="No workspace available"><p className="text-sm text-text-secondary">You need a workspace to track accounts.</p></Panel></FinanceFrame>;
+    return <FinanceFrame tab="overview"><Panel title="No workspace available"><p className="text-sm text-text-secondary">You need a workspace to track accounts.</p></Panel></FinanceFrame>;
   }
   if (!mounted && orgIds.length > 1) return <FinanceLoading />;
   const orgId = activeOrg && orgIds.includes(activeOrg) ? activeOrg : orgIds[0];
