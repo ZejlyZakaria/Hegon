@@ -28,7 +28,7 @@ function FinanceFrame({ tab, onTabChange, action, children }: {
       <div className="flex items-center gap-3 border-b border-border-subtle px-4 sm:px-6">
         <div className="min-w-0 flex-1">
           <TabNav
-            accent="var(--color-text-primary)"
+            accent="var(--color-accent-finance)"
             activeColor="var(--color-text-primary)"
             activeKey={tab}
             items={tabs.map((item) => ({ ...item, onClick: () => onTabChange?.(item.key) }))}
