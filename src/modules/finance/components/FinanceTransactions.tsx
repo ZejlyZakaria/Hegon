@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Plus, RotateCcw } from "lucide-react";
 import { z } from "zod";
@@ -173,7 +173,7 @@ export function AddTransactionDialog({ scope, accounts }: { scope: FinanceScope;
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!pending.current) setOpen(next); }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="accent" style={{ "--btn-accent": "var(--color-accent-finance)" } as React.CSSProperties} disabled={activeAccounts.length === 0}>
+        <Button type="button" variant="accent" className="text-[#17220A]" style={{ "--btn-accent": "var(--color-accent-finance)" } as CSSProperties} disabled={activeAccounts.length === 0}>
           <Plus className="size-4" aria-hidden="true" />New Transaction
         </Button>
       </DialogTrigger>
