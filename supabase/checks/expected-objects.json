@@ -1,5 +1,7 @@
 {
   "_comment": [
+    "2026-12-28 production verification (read-only): all 46 repository migration versions are recorded remotely through 20261226154614. Older LOCAL/PENDING notes below describe their original preparation state, not current deployment status.",
+    "2026-12-28 Finance Wave1B ledger 20261226154614: deployed SQL matches the repository file byte-for-byte (MD5 9099a4bdd67482aeb0957bb748a562ae). Verified production delta +1 table, +13 columns, +2 policies, +8 functions, +7 indexes, +0 crons; totals 86/906/234/68/291/20.",
     "2026-12-25 LOCAL/PENDING Finance hosted Auth bridge: +1 finance_private schema and +1 private function, measured on disposable PostgreSQL16.8 under hosted-like roles. Existing RPCs and six policies updated in place; other counters unchanged. Drift function scope now includes finance_private. Replaces un-applied grant-only repair; no production application.",
     "2026-12-16 Finance Wave 1A: disposable PostgreSQL 16 before/after delta +3 tables, +24 columns, +6 policies, +2 functions, +5 indexes, +0 crons. Added to the existing HEGON reference; remote application not performed.",
     "2026-11-17: LOCAL/PENDING complete season/cour rating guard; +1 private helper, existing RPC replaced. No backfill or personal-data changes.",
@@ -60,11 +62,11 @@
     "2026-10-28: preserve legacy calendar on guarded date changes (existing function replacement) and one owner-authorized Bleach completion-date correction; all schema object counts unchanged.",
     "2026-10-29: restored exact archived 20261028010000 Bleach Part4 migration, already recorded remotely; data only, schema counts unchanged, no remote replay or history repair."
   ],
-  "_migrations_through": "20261225222107",
-  "tables": 85,
-  "colonnes": 893,
-  "policies": 232,
-  "fonctions": 60,
-  "index": 284,
+  "_migrations_through": "20261226154614",
+  "tables": 86,
+  "colonnes": 906,
+  "policies": 234,
+  "fonctions": 68,
+  "index": 291,
   "crons": 20
 }
