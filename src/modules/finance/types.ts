@@ -23,3 +23,17 @@ export interface AccountDraft {
 }
 
 export type AccountInput = Omit<AccountDraft, "openingBalance"> & { openingMinor: string };
+
+export interface FinanceTransaction {
+  id: string;
+  operation_id: string | null;
+  account_id: string;
+  kind: "opening" | "income" | "expense" | "transfer" | "reversal";
+  amount_minor: string;
+  effective_on: string;
+  memo: string;
+  created_at: string;
+  reverses_operation_id: string | null;
+  corrects_operation_id: string | null;
+}
+export type FinanceCursor = { created_at: string; id: string } | null;

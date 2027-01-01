@@ -13,23 +13,16 @@ import { Panel } from "@/shared/components/ui/panel";
 import { toast } from "@/shared/utils/toast";
 import { formatBalance } from "../lib/account-values";
 import { FINANCE_KEYS } from "../hooks/query-keys";
-import type { FinanceAccount, FinanceScope } from "../types";
+import { FINANCE_HISTORY_PAGE_SIZE, listFinanceTransactions } from "../service";
+import { demoCategory } from "../lib/demo-categories";
+import { recentSelection } from "../lib/overview-presentation";
+import { CategoryIcon, FINANCE_CATEGORIES } from "./CategoryIcon";
+import type { FinanceAccount, FinanceScope, FinanceCursor, FinanceTransaction } from "../types";
 
-const pageSize = 50;
-const rowSchema = z.object({
-  id: z.uuid(),
-  operation_id: z.uuid().nullable(),
-  account_id: z.uuid(),
-  kind: z.enum(["opening", "income", "expense", "transfer", "reversal"]),
-  amount_minor: z.string().regex(/^-?(0|[1-9][0-9]*)$/),
-  effective_on: z.iso.date(),
-  memo: z.string(),
-  created_at: z.iso.datetime({ offset: true }),
-  reverses_operation_id: z.uuid().nullable(),
-  corrects_operation_id: z.uuid().nullable(),
-});
-type HistoryRow = z.infer<typeof rowSchema>;
-type Cursor = { created_at: string; id: string } | null;
+const pageSize = FINANCE_HISTORY_PAGE_SIZE;
+const historyDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+type HistoryRow = FinanceTransaction;
+type Cursor = FinanceCursor;
 type EntryKind = "income" | "expense" | "transfer";
 type Draft = { kind: EntryKind; accountId: string; destinationId: string; amount: string; date: string; memo: string };
 type EntryInput = { kind: EntryKind; accountId: string; destinationId: string | null; amountMinor: string; date: string; memo: string };
@@ -62,23 +55,10 @@ function validateEntry(draft: Draft, accounts: FinanceAccount[]): EntryInput {
   return { kind: draft.kind, accountId: account.id, destinationId: destination?.id ?? null, amountMinor: amount.toString(), date: draft.date, memo };
 }
 
-async function fetchHistory(orgId: string, cursor: Cursor, signal?: AbortSignal): Promise<HistoryRow[]> {
-  const request = createClient().rpc("finance_list_transactions", {
-    p_org_id: orgId, p_account_id: null, p_limit: pageSize,
-    p_before_created_at: cursor?.created_at ?? null, p_before_id: cursor?.id ?? null,
-  });
-  if (signal) request.abortSignal(signal);
-  const { data, error } = await request;
-  if (error) throw error;
-  const parsed = z.array(rowSchema).safeParse(data);
-  if (!parsed.success) throw new Error("Finance returned an invalid transaction history.");
-  return parsed.data;
-}
-
 function useTransactionHistory(scope: FinanceScope) {
   return useInfiniteQuery({
     queryKey: FINANCE_KEYS.history(scope),
-    queryFn: ({ pageParam, signal }) => fetchHistory(scope.orgId, pageParam, signal),
+    queryFn: ({ pageParam, signal }) => listFinanceTransactions(createClient(), scope.orgId, pageParam, signal),
     initialPageParam: null as Cursor,
     getNextPageParam: (lastPage): Cursor | undefined => lastPage.length === pageSize
       ? { created_at: lastPage[lastPage.length - 1].created_at, id: lastPage[lastPage.length - 1].id }
@@ -111,6 +91,7 @@ function useRecordTransaction(scope: FinanceScope) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.accounts(scope), exact: true }),
         queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.history(scope), exact: true }),
+        queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.cashflow(scope) }),
       ]).catch(() => undefined);
     },
   });
@@ -270,6 +251,7 @@ function useChangeOperation(scope: FinanceScope) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.accounts(scope), exact: true }),
         queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.history(scope), exact: true }),
+        queryClient.invalidateQueries({ queryKey: FINANCE_KEYS.cashflow(scope) }),
       ]);
     },
   });
@@ -416,12 +398,13 @@ function OperationActions({ scope, accounts, row, transferDestination }: {
   );
 }
 
-export function TransactionHistory({ scope, accounts, compact = false, canEdit = false }: {
-  scope: FinanceScope; accounts: FinanceAccount[]; compact?: boolean; canEdit?: boolean;
+export function TransactionHistory({ scope, accounts, compact = false, canEdit = false, demoCategories = false, onViewAll }: {
+  scope: FinanceScope; accounts: FinanceAccount[]; compact?: boolean; canEdit?: boolean; demoCategories?: boolean; onViewAll?: () => void;
 }) {
   const query = useTransactionHistory(scope);
   const rows = query.data?.pages.flat() ?? [];
-  const visible = compact ? rows.slice(0, 6) : rows;
+  const [daily, setDaily] = useState(true);
+  const visible = compact ? recentSelection(rows, daily) : rows;
   const reversedOperations = new Set(rows.map((row) => row.reverses_operation_id).filter((id): id is string => Boolean(id)));
   const seenOperations = new Set<string>();
   const transferSources = new Map(rows.filter((row) => row.kind === "transfer" && BigInt(row.amount_minor) < BigInt(0) && row.operation_id).map((row) => [row.operation_id!, row.account_id]));
@@ -431,7 +414,10 @@ export function TransactionHistory({ scope, accounts, compact = false, canEdit =
   const title = compact ? "Recent Activity" : "Transactions";
 
   return (
-    <Panel title={title} subtitle={compact ? "Latest recorded movements" : "Entries are immutable; changes are recorded as new operations."}>
+    <Panel title={title} subtitle={compact ? (daily ? "Recently recorded income and expenses" : "Latest recorded movements, all types") : "Entries are immutable; changes are recorded as new operations."}
+      actions={compact && onViewAll ? <Button type="button" size="xs" onClick={onViewAll}>View all</Button> : undefined}>
+      {compact && <div className="mb-2 flex gap-1" role="group" aria-label="Recent activity selection">{[{label:"Daily activity",value:true},{label:"All movements",value:false}].map(item=><button type="button" key={item.label} aria-pressed={daily===item.value} onClick={()=>setDaily(item.value)} className={"rounded-control px-3 py-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent-finance "+(daily===item.value?"bg-surface-3 text-text-primary":"text-text-secondary hover:bg-surface-2")}>{item.label}</button>)}</div>}
+      {demoCategories && <p className="mb-2 text-xs text-text-tertiary">Demo categories are visual labels only, not saved categories.</p>}
       {query.isPending && <div role="status" className="py-10 text-center text-sm text-text-secondary">Loading transactions…</div>}
       {query.isError && (
         <div className="flex items-center justify-between gap-3 py-4">
@@ -439,11 +425,14 @@ export function TransactionHistory({ scope, accounts, compact = false, canEdit =
           <Button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>Retry</Button>
         </div>
       )}
-      {query.isSuccess && visible.length === 0 && <p className="py-10 text-center text-sm text-text-secondary">No transactions yet.</p>}
+      {query.isSuccess && visible.length === 0 && <p className="py-10 text-center text-sm text-text-secondary">{compact && daily ? "No income or expenses among the loaded movements. Try All movements or View all." : "No transactions yet."}</p>}
       {query.isSuccess && visible.length > 0 && (
         <ul className="divide-y divide-border-subtle">
           {visible.map((row) => {
             const Icon = icons[row.kind];
+            const category = row.kind === "expense" ? demoCategory(row.memo, demoCategories) : null;
+            const reversed = Boolean(row.operation_id && reversedOperations.has(row.operation_id));
+            const categoryLabel = category ? FINANCE_CATEGORIES[category].label : "Uncategorized";
             const isPositive = BigInt(row.amount_minor) > BigInt(0);
             const isOriginal = row.kind === "income" || row.kind === "expense" || row.kind === "transfer";
             const isFirstLeg = !row.operation_id || !seenOperations.has(row.operation_id);
@@ -458,20 +447,24 @@ export function TransactionHistory({ scope, accounts, compact = false, canEdit =
             const sourceRow = row.kind === "transfer" && originId !== row.account_id
               ? rows.find((entry) => entry.operation_id === row.operation_id && entry.account_id === originId) ?? row : row;
             return (
-              <li key={row.id} className="flex items-center gap-3 py-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-control bg-surface-2 text-text-secondary">
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
+              <li key={row.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-2 rounded-control px-1 py-3 hover:bg-surface-2/50">
+                {row.kind === "expense" ? <CategoryIcon category={category} /> : (
+                  <span className={"grid size-11 shrink-0 place-items-center rounded-control " + (row.kind === "income" ? "bg-emerald-400/10 text-emerald-300" : "bg-surface-2 text-text-secondary")}>
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
+                )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-text-primary">{row.memo || row.kind[0].toUpperCase() + row.kind.slice(1)}</p>
-                  <p className="truncate text-xs text-text-tertiary">
-                    {accountsById.get(row.account_id) ?? "Unknown account"} · {row.effective_on}
+                  <p title={row.memo || undefined} className="truncate text-sm font-medium text-text-primary">{row.memo || row.kind[0].toUpperCase() + row.kind.slice(1)}</p>
+                  <p className="flex flex-wrap items-center gap-x-1 text-xs leading-relaxed text-text-tertiary">
+                    <span>{row.kind === "reversal" ? "Reversal" : row.kind === "transfer" ? "Transfer" : row.kind === "opening" ? "Opening balance" : row.kind === "income" ? "Income" : categoryLabel}{reversed ? " / Reversed" : ""}</span>
+                    <span aria-hidden="true">/</span><span>{accountsById.get(row.account_id) ?? "Unknown account"}</span>
+                    <span aria-hidden="true">/</span><time dateTime={row.effective_on}>{historyDate.format(new Date(row.effective_on + "T00:00:00Z"))}</time>
                   </p>
                 </div>
-                <span className={"shrink-0 text-sm font-medium tabular-nums " + (isPositive ? "text-emerald-300" : "text-text-primary")}>
-                  {formatBalance(BigInt(row.amount_minor))}
+                <span className={"max-w-[min(42vw,14rem)] break-all text-right text-sm font-medium tabular-nums " + (reversed ? "text-text-tertiary line-through" : row.kind === "reversal" ? "text-text-tertiary" : isPositive ? "text-emerald-300" : "text-text-primary")}>
+                  {isPositive ? "+" : ""}{formatBalance(BigInt(row.amount_minor))}
                 </span>
-                {canChange && <OperationActions scope={scope} accounts={accounts} row={sourceRow} transferDestination={destinationId} />}
+                {canChange && <div className="col-span-3 flex justify-end"><OperationActions scope={scope} accounts={accounts} row={sourceRow} transferDestination={destinationId} /></div>}
               </li>
             );
           })}

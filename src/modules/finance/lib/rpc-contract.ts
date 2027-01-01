@@ -31,3 +31,16 @@ export function parseAccountReceipt(value: unknown, expectedMinor: string) {
   }
   return result.data;
 }
+
+const transaction = z.object({
+  id: z.uuid(), operation_id: z.uuid().nullable(), account_id: z.uuid(),
+  kind: z.enum(["opening", "income", "expense", "transfer", "reversal"]),
+  amount_minor: z.string().regex(/^-?(0|[1-9][0-9]*)$/),
+  effective_on: z.iso.date(), memo: z.string(), created_at: z.iso.datetime({ offset: true }),
+  reverses_operation_id: z.uuid().nullable(), corrects_operation_id: z.uuid().nullable(),
+});
+export function parseTransactions(value: unknown) {
+  const result = z.array(transaction).safeParse(value);
+  if (!result.success) throw new Error("Finance returned an invalid transaction history.");
+  return result.data;
+}

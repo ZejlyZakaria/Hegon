@@ -148,16 +148,17 @@
       }
     },
     "finance": {
-      "files": 10,
+      "files": 22,
       "uses": [
         "button",
         "dialog",
         "input",
         "label",
-        "panel"
+        "panel",
+        "tab-nav"
       ],
       "smells": {
-        "arbitrary-type": 1
+        "arbitrary-type": 2
       },
       "worst": {
         "arbitrary-type": {
@@ -517,6 +518,7 @@
     ],
     "tab-nav": [
       "books",
+      "finance",
       "goals",
       "habits",
       "journal"

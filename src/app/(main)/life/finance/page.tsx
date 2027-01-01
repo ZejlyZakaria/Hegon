@@ -14,7 +14,10 @@ const loadFinance = cache(async () => {
   const seed = orgIds.length === 1
     ? await listFinanceAccounts(db, orgIds[0]).catch(() => undefined)
     : undefined;
-  return { userId, orgIds, canCreate, seed };
+  const demoCategories = process.env.NODE_ENV === "development"
+    && process.env.NEXT_PUBLIC_SUPABASE_URL === "http://127.0.0.1:55321"
+    && data.claims.email === "finance-demo-v1@hegon-local.invalid";
+  return { userId, orgIds, canCreate, seed, demoCategories };
 });
 
 export default async function FinancePage() {
