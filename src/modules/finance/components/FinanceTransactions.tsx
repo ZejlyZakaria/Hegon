@@ -154,8 +154,8 @@ export function AddTransactionDialog({ scope, accounts }: { scope: FinanceScope;
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!pending.current) setOpen(next); }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="accent" className="text-[#17220A]" style={{ "--btn-accent": "var(--color-accent-finance)", backgroundColor: "var(--color-accent-finance)" } as CSSProperties} disabled={activeAccounts.length === 0}>
-          <Plus className="size-4" aria-hidden="true" />New Transaction
+        <Button type="button" variant="accent" className="size-9 px-0 text-surface-0 sm:w-auto sm:px-3" aria-label="New Transaction" style={{ "--btn-accent": "var(--color-accent-finance)", backgroundColor: "var(--color-accent-finance)" } as CSSProperties} disabled={activeAccounts.length === 0}>
+          <Plus className="size-4" aria-hidden="true" /><span className="hidden sm:inline">New Transaction</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" showCloseButton={!mutation.isPending}>
@@ -415,9 +415,9 @@ export function TransactionHistory({ scope, accounts, compact = false, canEdit =
 
   return (
     <Panel title={title} subtitle={compact ? (daily ? "Recently recorded income and expenses" : "Latest recorded movements, all types") : "Entries are immutable; changes are recorded as new operations."}
-      actions={compact && onViewAll ? <Button type="button" size="xs" onClick={onViewAll}>View all</Button> : undefined}>
-      {compact && <div className="mb-2 flex gap-1" role="group" aria-label="Recent activity selection">{[{label:"Daily activity",value:true},{label:"All movements",value:false}].map(item=><button type="button" key={item.label} aria-pressed={daily===item.value} onClick={()=>setDaily(item.value)} className={"rounded-control px-3 py-2 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent-finance "+(daily===item.value?"bg-surface-3 text-text-primary":"text-text-secondary hover:bg-surface-2")}>{item.label}</button>)}</div>}
-      {demoCategories && <p className="mb-2 text-xs text-text-tertiary">Demo categories are visual labels only, not saved categories.</p>}
+      actions={compact && onViewAll ? <Button type="button" variant="subtle" size="sm" className="text-label" onClick={onViewAll}>View all<ArrowUpRight className="size-4" aria-hidden="true" /></Button> : undefined}>
+      {compact && <div className="mb-2 flex gap-1" role="group" aria-label="Recent activity selection">{[{label:"Daily activity",value:true},{label:"All movements",value:false}].map(item=><button type="button" key={item.label} aria-pressed={daily===item.value} onClick={()=>setDaily(item.value)} className={"rounded-control px-3 py-2 text-label outline-none focus-visible:ring-2 focus-visible:ring-(--color-accent-finance) "+(daily===item.value?"bg-surface-3 text-text-primary":"text-text-secondary hover:bg-surface-2")}>{item.label}</button>)}</div>}
+      {demoCategories && <p className="mb-3 text-micro text-text-secondary">Demo categories are visual labels only, not saved categories.</p>}
       {query.isPending && <div role="status" className="py-10 text-center text-sm text-text-secondary">Loading transactions…</div>}
       {query.isError && (
         <div className="flex items-center justify-between gap-3 py-4">
@@ -448,20 +448,20 @@ export function TransactionHistory({ scope, accounts, compact = false, canEdit =
               ? rows.find((entry) => entry.operation_id === row.operation_id && entry.account_id === originId) ?? row : row;
             return (
               <li key={row.id} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-2 rounded-control px-1 py-3 hover:bg-surface-2/50">
-                {row.kind === "expense" ? <CategoryIcon category={category} /> : (
-                  <span className={"grid size-11 shrink-0 place-items-center rounded-control " + (row.kind === "income" ? "bg-emerald-400/10 text-emerald-300" : "bg-surface-2 text-text-secondary")}>
-                    <Icon className="size-4" aria-hidden="true" />
+                {row.kind === "expense" ? <CategoryIcon category={category} size="compact" /> : (
+                  <span className={"grid size-10 shrink-0 place-items-center rounded-control " + (row.kind === "income" ? "bg-surface-2 text-(--color-accent-finance)" : "bg-surface-2 text-text-secondary")}>
+                    <Icon className="size-5" aria-hidden="true" />
                   </span>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p title={row.memo || undefined} className="truncate text-sm font-medium text-text-primary">{row.memo || row.kind[0].toUpperCase() + row.kind.slice(1)}</p>
-                  <p className="flex flex-wrap items-center gap-x-1 text-xs leading-relaxed text-text-tertiary">
+                  <p title={row.memo || undefined} className="truncate text-body text-text-primary">{row.memo || row.kind[0].toUpperCase() + row.kind.slice(1)}</p>
+                  <p className="flex flex-wrap items-center gap-x-1 text-label text-text-secondary">
                     <span>{row.kind === "reversal" ? "Reversal" : row.kind === "transfer" ? "Transfer" : row.kind === "opening" ? "Opening balance" : row.kind === "income" ? "Income" : categoryLabel}{reversed ? " / Reversed" : ""}</span>
                     <span aria-hidden="true">/</span><span>{accountsById.get(row.account_id) ?? "Unknown account"}</span>
                     <span aria-hidden="true">/</span><time dateTime={row.effective_on}>{historyDate.format(new Date(row.effective_on + "T00:00:00Z"))}</time>
                   </p>
                 </div>
-                <span className={"max-w-[min(42vw,14rem)] break-all text-right text-sm font-medium tabular-nums " + (reversed ? "text-text-tertiary line-through" : row.kind === "reversal" ? "text-text-tertiary" : isPositive ? "text-emerald-300" : "text-text-primary")}>
+                <span className={"max-w-[min(42vw,14rem)] break-all text-right text-body font-semibold tabular-nums " + (reversed ? "text-text-tertiary line-through" : row.kind === "reversal" ? "text-text-tertiary" : isPositive ? "text-(--color-accent-finance)" : "text-text-primary")}>
                   {isPositive ? "+" : ""}{formatBalance(BigInt(row.amount_minor))}
                 </span>
                 {canChange && <div className="col-span-3 flex justify-end"><OperationActions scope={scope} accounts={accounts} row={sourceRow} transferDestination={destinationId} /></div>}

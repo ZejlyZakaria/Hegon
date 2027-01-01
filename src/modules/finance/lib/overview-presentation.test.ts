@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cashflowScale, axisMoney, recentSelection } from "./overview-presentation";
+import { cashflowScale, axisMoney, recentSelection, formatBalanceTrailing } from "./overview-presentation";
 import { DEMO_CATEGORY_LABELS, demoCategory } from "./demo-categories";
 import { FINANCE_CATEGORIES } from "../components/CategoryIcon";
 import type { FinanceTransaction } from "../types";
@@ -31,5 +31,15 @@ describe("Explicit recent activity selection", () => {
     const rows=["transfer","reversal","expense","income"].map((kind,i)=>({kind,id:String(i)})) as FinanceTransaction[];
     expect(recentSelection(rows,true).map(r=>r.kind)).toEqual(["expense","income"]);
     expect(recentSelection(rows,false)).toEqual(rows);expect(rows).toHaveLength(4);
+  });
+});
+
+describe("Right-aligned EUR presentation", () => {
+  it.each([
+    ["0", "0.00\u00a0\u20ac"],
+    ["-1", "-0.01\u00a0\u20ac"],
+    ["9223372036854775808", "92,233,720,368,547,758.08\u00a0\u20ac"],
+  ])("formats %s without changing exact cents", (minor, expected) => {
+    expect(formatBalanceTrailing(BigInt(minor))).toBe(expected);
   });
 });

@@ -157,15 +157,8 @@
         "panel",
         "tab-nav"
       ],
-      "smells": {
-        "arbitrary-type": 2
-      },
-      "worst": {
-        "arbitrary-type": {
-          "file": "src/modules/finance/components/FinanceOverview.tsx",
-          "n": 1
-        }
-      }
+      "smells": {},
+      "worst": {}
     },
     "goals": {
       "files": 35,
