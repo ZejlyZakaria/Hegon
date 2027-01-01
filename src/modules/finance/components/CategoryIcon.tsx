@@ -21,6 +21,6 @@ export function CategoryIcon({ category, size = "standard" }: { category?: strin
   const { Icon, color } = known ?? FINANCE_CATEGORIES.other;
   return <span role="img" aria-label={known?.label ?? "Uncategorized"} style={{ backgroundColor: color }}
     className={"grid shrink-0 place-items-center rounded-tile text-white " + (size === "compact" ? "size-10" : "size-11")}>
-    <Icon className={size === "compact" ? "size-4" : "size-5"} aria-hidden="true" />
+    <Icon className="size-5" aria-hidden="true" />
   </span>;
 }

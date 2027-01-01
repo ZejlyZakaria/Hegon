@@ -71,7 +71,7 @@ export function AddAccountDialog({ scope }: { scope: FinanceScope }) {
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!pending.current) setOpen(next); }}>
       <DialogTrigger asChild>
-        <Button type="button" variant="contrast"><Plus aria-hidden="true" />Add Account</Button>
+        <Button type="button" variant="accent" aria-label="Add Account" className="size-9 px-0 text-surface-0 sm:w-auto sm:px-3" style={{ backgroundColor: "var(--color-accent-finance)" }}><Plus className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Add Account</span></Button>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" showCloseButton={!mutation.isPending}>
         <DialogHeader className="text-left">

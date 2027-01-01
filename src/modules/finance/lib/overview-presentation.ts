@@ -15,3 +15,8 @@ export function axisMoney(minor: bigint) {
   if (minor % BigInt(100) !== BigInt(0)) return formatBalance(minor);
   return new Intl.NumberFormat("en-GB", {style:"currency",currency:"EUR",notation:"compact",maximumFractionDigits:1}).format(minor / BigInt(100));
 }
+
+/** Presentation only: preserve exact en-GB digits, move the EUR symbol to the right. */
+export function formatBalanceTrailing(minor: bigint) {
+  return formatBalance(minor).replace("\u20ac", "") + "\u00a0\u20ac";
+}

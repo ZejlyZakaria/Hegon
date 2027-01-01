@@ -39,7 +39,8 @@ fixtures are preserved under their original identity. Expected per-account balan
 recomputed with BigInt and compared to RPC output on every run.
 
 No category/merchant columns exist: memo is the human-entered label. No merchant inference
-or fabricated category is stored. Current UI correctly shows expenses as Uncategorized.
+or fabricated category is stored. The dedicated local demo identity has a presentation-only
+category mapping; other identities and unknown labels remain Uncategorized.
 
 ## Verification / cleanup
 
@@ -69,3 +70,30 @@ Full-history client aggregation is suitable for the current Dev sample; a backen
 will be needed for large histories. Reserved / Safe to Spend / envelopes / upcoming remain
 unavailable. The V3.1 icon palette is preserved exactly; white icon contrast is tested at
 3:1 (non-text icons), not 4.5:1 for normal text.
+
+## Overview V5 / design-system audit
+
+The current code tokens take precedence over DESIGN.md, whose older surface palette and
+button conventions differ from the live design system. No global tokens were changed.
+
+- Surfaces: #0e0e11 / #161619 / #1e1e22 / #28282d; overlay #313137.
+- Text: #ececee / #9e9ea6 / #707078; disabled #404048.
+- Borders: white at 5%, 8%, 12%, 22%.
+- Finance accent: #C7F464. No secondary Finance accent is defined.
+- Inter; title 16px/600/1.2, body 14px/500/1.5, label 12px/500/1.3,
+  micro 11px/400/1.35. Balance: fixed 30px/600, exact cents and trailing EUR symbol.
+- Spacing: 4px base, 12px row gaps, 16px blocks, 16/20px panel padding.
+- Radius: chip 6px, control/tile 8px, card 12px, modal 16px.
+- Account/activity icons: 40px containers, 20px glyphs; controls 16px.
+- Breakpoints: sm 640, md 768, lg 1024, xl 1280.
+
+Canonical navigation leads directly into the compact balance/accounts column and
+Cashflow/activity column. Mobile order is balance, cashflow, accounts, activity.
+Financial Summary is removed; unavailable planning tools stay in a compact disclosure.
+The solid Finance balance surface uses #0e0e11 text. Focus rings, shared Panel/Button/TabNav
+primitives and semantic typography follow the existing code conventions.
+
+Validation: 60 Finance tests, TypeScript, scoped ESLint and design-system coverage.
+Authenticated Dev browser checks at 1440/1280/768/390px cover exact palette, overflow,
+history, dialogs and keyboard/touch tooltips without submitting financial mutations.
+Cashflow still reads complete ledger history; no new aggregate, reserve or budget engine.
